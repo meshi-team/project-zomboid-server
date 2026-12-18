@@ -15,7 +15,10 @@ env:
 jobs:
   check:
     name: Compare Steam buildids with published images
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-26.04 (kernel 7.0 + Docker 29) the default seccomp
+    # profile blocks the 32-bit socket syscall steamcmd uses, so it fails with
+    # "CreateBoundSocket ... (38)" / "FAILED (No Connection)" and exits 5.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -26,11 +29,17 @@ jobs:
         id: steam
         shell: bash
         run: |
-          docker run --rm -e APP_ID="$PZ_APP_ID" --entrypoint bash \
+          if ! docker run --rm -e APP_ID="$PZ_APP_ID" --entrypoint bash \
             ghcr.io/steamcmd/steamcmd:ubuntu-22 -c '
               steamcmd +login anonymous +quit > /dev/null 2>&1
               steamcmd +login anonymous +app_info_update 1 +app_info_print "$APP_ID" +quit
-            ' > appinfo.txt
+            ' > appinfo.txt; then
+            echo "::group::steamcmd output"
+            cat appinfo.txt
+            echo "::endgroup::"
+            echo "::error::steamcmd app_info_print failed; see the steamcmd output group above"
+            exit 1
+          fi
 
           branch_buildid() {
             awk -v branch="\"$1\"" '
