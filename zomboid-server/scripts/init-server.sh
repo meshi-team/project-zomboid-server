@@ -18,7 +18,7 @@ declare -a ARGS=()
 
 # JVM args
 if [[ -n "${SERVER_MAX_MEMORY}" ]]; then
-  ARGS+=("-Xmx${SERVER_MAX_MEMORY}" "-Xms${SERVER_MIN_MEMORY}")
+	ARGS+=("-Xmx${SERVER_MAX_MEMORY}" "-Xms${SERVER_MIN_MEMORY}")
 fi
 [[ "${SOFTRESET,,}" =~ ^(1|true)$ ]] && ARGS+=("-Dsoftreset")
 
